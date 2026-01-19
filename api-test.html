@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilibili Donghua API Test</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { margin-bottom: 30px; color: #00aeff; }
+        .section { margin-bottom: 40px; background: #1a1a1a; padding: 20px; border-radius: 8px; }
+        .section h2 { margin-bottom: 15px; color: #00aeff; font-size: 20px; }
+        button {
+            background: #00aeff;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover { background: #0088cc; }
+        input {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            margin-right: 10px;
+            width: 300px;
+        }
+        .result {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .loading { color: #00aeff; }
+        .error { color: #ff4444; }
+        .success { color: #44ff44; }
+        .item {
+            background: #1a1a1a;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 3px solid #00aeff;
+        }
+        .config {
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .config label { display: block; margin-bottom: 5px; color: #aaa; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Bilibili Donghua API Test</h1>
+
+        <div class="config">
+            <label>API Base URL:</label>
+            <input type="text" id="baseUrl" value="https://YOUR-PROJECT.supabase.co/functions/v1" style="width: 500px;">
+            <button onclick="saveConfig()">Save</button>
+        </div>
+
+        <!-- Popular Donghua -->
+        <div class="section">
+            <h2>📈 Popular Donghua</h2>
+            <button onclick="testPopular()">Get Popular Donghua</button>
+            <div id="popularResult" class="result"></div>
+        </div>
+
+        <!-- Recent Episodes -->
+        <div class="section">
+            <h2>🆕 Recent Episodes</h2>
+            <button onclick="testRecent()">Get Recent Episodes</button>
+            <div id="recentResult" class="result"></div>
+        </div>
+
+        <!-- Search Donghua -->
+        <div class="section">
+            <h2>🔍 Search Donghua</h2>
+            <input type="text" id="searchQuery" placeholder="Enter search query..." value="斗罗大陆">
+            <button onclick="testSearch()">Search</button>
+            <div id="searchResult" class="result"></div>
+        </div>
+
+        <!-- Anime Details -->
+        <div class="section">
+            <h2>📺 Anime Details</h2>
+            <input type="text" id="animeId" placeholder="Enter anime ID..." value="28229">
+            <button onclick="testAnime()">Get Details</button>
+            <div id="animeResult" class="result"></div>
+        </div>
+
+        <!-- Episodes List -->
+        <div class="section">
+            <h2>📋 Episodes List</h2>
+            <input type="text" id="episodesId" placeholder="Enter anime ID..." value="28229">
+            <button onclick="testEpisodes()">Get Episodes</button>
+            <div id="episodesResult" class="result"></div>
+        </div>
+
+        <!-- Stream URLs -->
+        <div class="section">
+            <h2>▶️ Stream URLs</h2>
+            <input type="text" id="streamId" placeholder="Enter episode ID..." value="332547">
+            <button onclick="testStream()">Get Streams</button>
+            <div id="streamResult" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // Load saved config
+        const savedUrl = localStorage.getItem('apiBaseUrl');
+        if (savedUrl) {
+            document.getElementById('baseUrl').value = savedUrl;
+        }
+
+        function saveConfig() {
+            const url = document.getElementById('baseUrl').value;
+            localStorage.setItem('apiBaseUrl', url);
+            alert('Config saved!');
+        }
+
+        function getBaseUrl() {
+            return document.getElementById('baseUrl').value;
+        }
+
+        async function apiCall(endpoint, resultId) {
+            const resultDiv = document.getElementById(resultId);
+            resultDiv.innerHTML = '<div class="loading">⏳ Loading...</div>';
+
+            try {
+                const url = getBaseUrl() + endpoint;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `<div class="success">✅ Success</div><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Error: ${data.error || 'Unknown error'}</div>`;
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `<div class="error">❌ Network Error: ${err.message}</div>`;
+            }
+        }
+
+        function testPopular() {
+            apiCall('/donghua-popular', 'popularResult');
+        }
+
+        function testRecent() {
+            apiCall('/donghua-recent', 'recentResult');
+        }
+
+        function testSearch() {
+            const query = document.getElementById('searchQuery').value;
+            apiCall(`/donghua-search?q=${encodeURIComponent(query)}`, 'searchResult');
+        }
+
+        function testAnime() {
+            const id = document.getElementById('animeId').value;
+            apiCall(`/anime/${id}`, 'animeResult');
+        }
+
+        function testEpisodes() {
+            const id = document.getElementById('episodesId').value;
+            apiCall(`/episodes/${id}`, 'episodesResult');
+        }
+
+        function testStream() {
+            const id = document.getElementById('streamId').value;
+            apiCall(`/stream/${id}`, 'streamResult');
+        }
+    </script>
+</body>
+</html>
